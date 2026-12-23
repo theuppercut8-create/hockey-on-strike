@@ -1,0 +1,79 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    background-color: #05070c;
+  }
+
+  body {
+    background-color: #05070c;
+    background-image:
+      radial-gradient(ellipse 80% 45% at 50% -8%, rgba(225, 29, 46, 0.2), transparent 60%),
+      radial-gradient(ellipse 55% 35% at 88% 8%, rgba(245, 183, 39, 0.09), transparent 55%),
+      linear-gradient(180deg, #05070c 0%, #090d16 40%, #05070c 100%);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+}
+
+.hos-slash {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  transform: skewX(-16deg);
+}
+.hos-slash > span:first-child {
+  display: inline-block;
+  width: 4px;
+  height: 16px;
+  background: #f1f5f9;
+}
+.hos-slash > span:last-child {
+  display: inline-block;
+  width: 4px;
+  height: 16px;
+  background: #f5b727;
+}
+
+.hos-card {
+  background: linear-gradient(165deg, rgba(19, 26, 44, 0.88) 0%, rgba(10, 14, 24, 0.94) 100%);
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  box-shadow: 0 10px 30px -12px rgba(0, 0, 0, 0.65);
+  transition: border-color 0.22s ease, transform 0.22s ease, box-shadow 0.22s ease;
+}
+
+.hos-card:hover {
+  border-color: rgba(245, 183, 39, 0.35);
+  box-shadow: 0 18px 40px -14px rgba(0, 0, 0, 0.8), 0 0 0 1px rgba(225, 29, 46, 0.16);
+}
+
+.hos-skew-badge {
+  transform: skewX(-12deg);
+}
+.hos-skew-badge > * {
+  transform: skewX(12deg);
+  display: inline-block;
+}
+
+.ticker-wrap:hover .ticker-track {
+  animation-play-state: paused;
+}
+
+/* Custom dark scrollbar */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-track {
+  background: #070a12;
+}
+::-webkit-scrollbar-thumb {
+  background: #1f2940;
+  border-radius: 999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #c8161d;
+}

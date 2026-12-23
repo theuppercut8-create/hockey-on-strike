@@ -1,0 +1,13 @@
+services:
+  - type: web
+    name: hockey-on-strike
+    runtime: node
+    plan: free
+    buildCommand: npm install && npm run build
+    startCommand: npm start
+    envVars:
+      - key: NODE_VERSION
+        value: 20
+      - key: NODE_ENV
+        value: production
+    healthCheckPath: /api/health
