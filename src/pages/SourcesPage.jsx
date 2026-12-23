@@ -1,7 +1,9 @@
 import React, { useMemo, useState } from 'react';
 import { Globe, ExternalLink, RefreshCw, CheckCircle2, Clock } from 'lucide-react';
+import { useLang } from '../lib/i18n';
 
 export default function SourcesPage({ sources, lastSynced, liveFeedsOk, totalFeeds, isSyncing, onSync }) {
+  const { t } = useLang();
   const [region, setRegion] = useState('All');
 
   const regions = useMemo(
@@ -21,15 +23,15 @@ export default function SourcesPage({ sources, lastSynced, liveFeedsOk, totalFee
           <div className="flex items-center gap-2">
             <span className="hos-slash"><span /><span /></span>
             <h1 className="font-display text-3xl font-extrabold italic uppercase tracking-wide text-white sm:text-5xl">
-              Connected <span className="text-gold-400">Global Hockey Sites</span>
+              {t.sources.title1} <span className="text-gold-400">{t.sources.title2}</span>
             </h1>
           </div>
           <p className="mt-1.5 text-sm text-slate-400">
-            Duniya bhar ki {sources.length} pramukh field hockey websites — live RSS aggregator status aur direct links.
+            {t.sources.sub(sources.length)}
           </p>
           <div className="mt-3 flex flex-wrap gap-2 font-mono text-[11px]">
             <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/15 px-2.5 py-0.5 text-emerald-300">
-              <CheckCircle2 className="h-3 w-3" /> {liveFeedsOk}/{totalFeeds} Live RSS Connected
+              <CheckCircle2 className="h-3 w-3" /> {t.sources.rssConnected(liveFeedsOk, totalFeeds)}
             </span>
             {lastSynced && (
               <span className="inline-flex items-center gap-1 rounded-full bg-white/5 px-2.5 py-0.5 text-slate-300">
@@ -45,7 +47,7 @@ export default function SourcesPage({ sources, lastSynced, liveFeedsOk, totalFee
           className="inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-strike-600 to-strike-500 px-5 py-2.5 text-xs font-bold uppercase tracking-wider text-white shadow-lg transition hover:brightness-110 disabled:opacity-60"
         >
           <RefreshCw className={`h-4 w-4 ${isSyncing ? 'animate-spin' : ''}`} />
-          {isSyncing ? 'Testing All Feeds...' : 'Test Sync All Feeds'}
+          {isSyncing ? t.sources.testing : t.sources.testSync}
         </button>
       </div>
 
@@ -119,7 +121,7 @@ export default function SourcesPage({ sources, lastSynced, liveFeedsOk, totalFee
                   className="inline-flex items-center gap-1.5 font-bold text-gold-400 hover:text-gold-300"
                 >
                   <Globe className="h-3.5 w-3.5" />
-                  Visit Website
+                  {t.sources.visitWebsite}
                   <ExternalLink className="h-3 w-3" />
                 </a>
               </div>

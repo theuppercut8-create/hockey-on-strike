@@ -1,9 +1,11 @@
 import React, { useState } from 'react';
 import { X, ExternalLink, Copy, Check, Globe, Clock, Zap } from 'lucide-react';
 import { timeAgo } from '../lib/api';
+import { useLang } from '../lib/i18n';
 
 export default function NewsModal({ item, onClose }) {
   const [copied, setCopied] = useState(false);
+  const { t } = useLang();
   if (!item) return null;
 
   const handleCopy = () => {
@@ -72,7 +74,7 @@ export default function NewsModal({ item, onClose }) {
               rel="noreferrer"
               className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-strike-600 to-strike-500 px-5 py-2.5 text-sm font-bold text-white shadow-lg shadow-strike-600/30 transition hover:brightness-110"
             >
-              Read Full Story on {item.source}
+              {t.news.readFullOn(item.source)}
               <ExternalLink className="h-4 w-4" />
             </a>
 
@@ -81,7 +83,7 @@ export default function NewsModal({ item, onClose }) {
               className="inline-flex items-center gap-2 rounded-xl border border-white/15 bg-white/5 px-4 py-2.5 text-sm font-semibold text-slate-200 transition hover:bg-white/10"
             >
               {copied ? <Check className="h-4 w-4 text-emerald-400" /> : <Copy className="h-4 w-4" />}
-              {copied ? 'Copied Caption!' : 'Copy Share Post'}
+              {copied ? t.news.copiedCaption : t.news.copyShare}
             </button>
           </div>
         </div>

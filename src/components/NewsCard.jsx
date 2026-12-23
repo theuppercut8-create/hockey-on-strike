@@ -1,8 +1,10 @@
 import React from 'react';
 import { ExternalLink, Bookmark, Clock, Zap } from 'lucide-react';
 import { timeAgo } from '../lib/api';
+import { useLang } from '../lib/i18n';
 
 export default function NewsCard({ item, isSaved, onToggleSave, onOpen }) {
+  const { t } = useLang();
   return (
     <article className="hos-card group flex h-full flex-col justify-between rounded-2xl p-5">
       <div>
@@ -11,7 +13,7 @@ export default function NewsCard({ item, isSaved, onToggleSave, onOpen }) {
             {item.isBreaking && (
               <span className="inline-flex items-center gap-1 rounded bg-strike-600 px-2 py-0.5 font-mono text-[10px] font-bold uppercase tracking-wider text-white">
                 <Zap className="h-2.5 w-2.5 fill-gold-300 text-gold-300" />
-                Breaking
+                {t.breaking}
               </span>
             )}
             <span
@@ -70,7 +72,7 @@ export default function NewsCard({ item, isSaved, onToggleSave, onOpen }) {
             onClick={() => onOpen?.(item)}
             className="text-xs font-semibold text-slate-300 hover:text-white"
           >
-            Details
+            {t.news.details}
           </button>
           <a
             href={item.link}
@@ -78,7 +80,7 @@ export default function NewsCard({ item, isSaved, onToggleSave, onOpen }) {
             rel="noreferrer"
             className="inline-flex items-center gap-1 font-semibold text-gold-400 hover:text-gold-300"
           >
-            Read
+            {t.news.read}
             <ExternalLink className="h-3 w-3" />
           </a>
         </div>

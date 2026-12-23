@@ -12,10 +12,12 @@ import {
   Newspaper,
 } from 'lucide-react';
 import PlayerAvatar from '../components/PlayerAvatar';
+import { useLang } from '../lib/i18n';
 
 const POSITIONS = ['All', 'Forward', 'Midfielder', 'Defender', 'Goalkeeper', 'Legend'];
 
 export default function PlayersPage({ players, news }) {
+  const { t } = useLang();
   const [country, setCountry] = useState('All');
   const [position, setPosition] = useState('All');
   const [gender, setGender] = useState('All');
@@ -96,11 +98,11 @@ export default function PlayersPage({ players, news }) {
         <div className="flex items-center gap-2">
           <span className="hos-slash"><span /><span /></span>
           <h1 className="font-display text-3xl font-extrabold italic uppercase tracking-wide text-white sm:text-5xl">
-            All <span className="text-gold-400">Player Profiles</span>
+            {t.players.title1} <span className="text-gold-400">{t.players.title2}</span>
           </h1>
         </div>
         <p className="mt-1.5 text-sm text-slate-400">
-          {players.length} verified international &amp; Indian field hockey stars with live photos, stats, honors — plus worldwide live search for ANY player on earth!
+          {t.players.sub(players.length)}
         </p>
       </div>
 
@@ -111,7 +113,7 @@ export default function PlayersPage({ players, news }) {
       >
         <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-gold-400">
           <Globe className="h-4 w-4" />
-          Search Any Player Worldwide
+          {t.players.searchGlobalLabel}
         </div>
         <div className="relative flex-1">
           <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500" />
@@ -119,7 +121,7 @@ export default function PlayersPage({ players, news }) {
             type="text"
             value={globalQuery}
             onChange={(e) => setGlobalQuery(e.target.value)}
-            placeholder="e.g., Dhanraj Pillay, Sandeep Singh, Jamie Dwyer, Eva de Goede..."
+            placeholder={t.players.searchGlobalPlaceholder}
             className="w-full rounded-xl border border-white/10 bg-obsidian-950 py-2 pl-9 pr-4 text-sm text-white placeholder-slate-500 focus:border-gold-400/60 focus:outline-none"
           />
         </div>
@@ -129,7 +131,7 @@ export default function PlayersPage({ players, news }) {
           className="inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-strike-600 to-strike-500 px-5 py-2 text-xs font-bold uppercase tracking-wider text-white transition hover:brightness-110 disabled:opacity-60"
         >
           {globalLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Globe className="h-4 w-4" />}
-          Find Profile
+          {t.players.findProfile}
         </button>
       </form>
 
@@ -191,7 +193,7 @@ export default function PlayersPage({ players, news }) {
           >
             {countries.map((c) => (
               <option key={c} value={c}>
-                {c === 'All' ? 'All Countries' : c}
+                {c === 'All' ? t.players.allCountries : c}
               </option>
             ))}
           </select>
@@ -201,7 +203,7 @@ export default function PlayersPage({ players, news }) {
             onChange={(e) => setGender(e.target.value)}
             className="rounded-xl border border-white/10 bg-obsidian-900 px-3 py-2 text-xs font-semibold text-white focus:border-gold-400 focus:outline-none"
           >
-            <option value="All">Men &amp; Women</option>
+            <option value="All">{t.players.menWomen}</option>
             <option value="Men">Men</option>
             <option value="Women">Women</option>
           </select>
@@ -229,7 +231,7 @@ export default function PlayersPage({ players, news }) {
             type="text"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Filter roster..."
+            placeholder={t.players.filterRoster}
             className="w-full rounded-xl border border-white/10 bg-obsidian-900 py-2 pl-9 pr-3 text-sm text-white placeholder-slate-500 focus:border-gold-400/60 focus:outline-none"
           />
         </div>
@@ -268,18 +270,18 @@ export default function PlayersPage({ players, news }) {
             <div className="mt-4 grid grid-cols-3 gap-2 border-t border-white/5 pt-3 text-center">
               <div>
                 <div className="font-display text-lg font-extrabold text-white">{p.caps}</div>
-                <div className="font-mono text-[9px] uppercase text-slate-500">Caps</div>
+                <div className="font-mono text-[9px] uppercase text-slate-500">{t.players.caps}</div>
               </div>
               <div>
                 <div className="font-display text-lg font-extrabold text-gold-400">{p.goals}</div>
-                <div className="font-mono text-[9px] uppercase text-slate-500">Goals</div>
+                <div className="font-mono text-[9px] uppercase text-slate-500">{t.players.goals}</div>
               </div>
               <div>
                 <div className="font-display text-lg font-extrabold text-strike-400">
                   {p.position === 'Legend' ? 'ICON' : p.currentAge}
                 </div>
                 <div className="font-mono text-[9px] uppercase text-slate-500">
-                  {p.position === 'Legend' ? 'Status' : 'Age'}
+                  {p.position === 'Legend' ? t.players.status : t.players.age}
                 </div>
               </div>
             </div>
@@ -352,21 +354,21 @@ export default function PlayersPage({ players, news }) {
                 <div className="flex items-center gap-2 rounded-xl border border-white/5 bg-white/5 p-3">
                   <Cake className="h-4 w-4 shrink-0 text-gold-400" />
                   <div>
-                    <div className="text-[10px] uppercase text-slate-500">Birthday</div>
+                    <div className="text-[10px] uppercase text-slate-500">{t.players.birthday}</div>
                     <div className="font-semibold text-white">{selected.displayDob}</div>
                   </div>
                 </div>
                 <div className="flex items-center gap-2 rounded-xl border border-white/5 bg-white/5 p-3">
                   <MapPin className="h-4 w-4 shrink-0 text-strike-400" />
                   <div>
-                    <div className="text-[10px] uppercase text-slate-500">Birthplace</div>
+                    <div className="text-[10px] uppercase text-slate-500">{t.players.birthplace}</div>
                     <div className="font-semibold text-white">{selected.birthplace}</div>
                   </div>
                 </div>
                 <div className="flex items-center gap-2 rounded-xl border border-white/5 bg-white/5 p-3">
                   <Shield className="h-4 w-4 shrink-0 text-sky-400" />
                   <div>
-                    <div className="text-[10px] uppercase text-slate-500">Club / Team</div>
+                    <div className="text-[10px] uppercase text-slate-500">{t.players.club}</div>
                     <div className="font-semibold text-white">{selected.club}</div>
                   </div>
                 </div>
@@ -375,7 +377,7 @@ export default function PlayersPage({ players, news }) {
               {/* Bio */}
               <div className="mt-6">
                 <h3 className="font-display text-lg font-bold uppercase tracking-wider text-gold-400">
-                  Biography &amp; Career Profile
+                  {t.players.bioHeading}
                 </h3>
                 <p className="mt-2 text-sm leading-relaxed text-slate-300">{selected.bio}</p>
                 {wikiExtra?.extract && wikiExtra.extract !== selected.bio && (
@@ -389,7 +391,7 @@ export default function PlayersPage({ players, news }) {
               {/* Achievements */}
               <div className="mt-6">
                 <h3 className="flex items-center gap-1.5 font-display text-lg font-bold uppercase tracking-wider text-gold-400">
-                  <Trophy className="h-4 w-4" /> Career Achievements
+                  <Trophy className="h-4 w-4" /> {t.players.achievements}
                 </h3>
                 <ul className="mt-2 grid gap-2 sm:grid-cols-2">
                   {selected.achievements.map((a) => (
@@ -408,7 +410,7 @@ export default function PlayersPage({ players, news }) {
               {relatedNews.length > 0 && (
                 <div className="mt-6">
                   <h3 className="flex items-center gap-1.5 font-display text-lg font-bold uppercase tracking-wider text-strike-400">
-                    <Newspaper className="h-4 w-4" /> Latest News Mentioning {selected.name}
+                    <Newspaper className="h-4 w-4" /> {t.players.relatedNews} {selected.name}
                   </h3>
                   <div className="mt-2 space-y-2">
                     {relatedNews.map((n) => (
@@ -435,7 +437,7 @@ export default function PlayersPage({ players, news }) {
                     rel="noreferrer"
                     className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-gold-400 hover:underline"
                   >
-                    Open Full Wikipedia Record <ExternalLink className="h-3.5 w-3.5" />
+                    {t.players.openWiki} <ExternalLink className="h-3.5 w-3.5" />
                   </a>
                 </div>
               )}

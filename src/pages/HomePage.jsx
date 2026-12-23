@@ -14,6 +14,7 @@ import {
 import NewsCard from '../components/NewsCard';
 import PlayerAvatar from '../components/PlayerAvatar';
 import { getMatchCountdown } from '../lib/api';
+import { useLang } from '../lib/i18n';
 
 export default function HomePage({
   news,
@@ -26,6 +27,7 @@ export default function HomePage({
   onToggleSaveNews,
   onOpenNews,
 }) {
+  const { t } = useLang();
   const leadStory = news[0];
   const topNews = news.slice(1, 7);
   const upcomingMatches = matches.filter((m) => m.status === 'upcoming').slice(0, 4);
@@ -53,11 +55,11 @@ export default function HomePage({
             <div className="flex flex-wrap items-center gap-2.5">
               <span className="inline-flex items-center gap-1.5 rounded-full bg-strike-600 px-3 py-1 font-mono text-[11px] font-bold uppercase tracking-widest text-white shadow-lg shadow-strike-600/40">
                 <span className="h-2 w-2 animate-pulse rounded-full bg-gold-300" />
-                LIVE // GLOBAL HOCKEY
+                {t.home.liveGlobal}
               </span>
               <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3 py-1 font-mono text-[11px] font-semibold text-emerald-300">
                 <Globe className="h-3 w-3" />
-                {liveFeedsOk}/{totalFeeds} World Feeds Synced
+                {t.home.feedsSynced(liveFeedsOk, totalFeeds)}
               </span>
             </div>
 
@@ -75,14 +77,14 @@ export default function HomePage({
                     className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-strike-600 to-strike-500 px-5 py-3 text-sm font-bold uppercase tracking-wider text-white shadow-lg shadow-strike-600/35 transition hover:brightness-110"
                   >
                     <Zap className="h-4 w-4 fill-gold-300 text-gold-300" />
-                    Read Full Update
+                    {t.home.readFullUpdate}
                   </button>
                   <Link
                     to="/matches"
                     className="inline-flex items-center gap-2 rounded-xl border border-white/15 bg-white/5 px-5 py-3 text-sm font-bold uppercase tracking-wider text-white backdrop-blur transition hover:border-gold-400/50 hover:bg-white/10"
                   >
                     <Calendar className="h-4 w-4 text-gold-400" />
-                    Match Schedules
+                    {t.home.matchSchedules}
                   </Link>
                 </div>
               </>
@@ -103,15 +105,15 @@ export default function HomePage({
             <div className="mt-4 grid w-full max-w-xs grid-cols-3 gap-2 text-center">
               <div className="rounded-xl border border-white/10 bg-obsidian-950/75 p-2.5">
                 <div className="font-display text-2xl font-extrabold text-gold-400">{news.length}</div>
-                <div className="font-mono text-[9px] uppercase tracking-wider text-slate-400">Live News</div>
+                <div className="font-mono text-[9px] uppercase tracking-wider text-slate-400">{t.home.statLiveNews}</div>
               </div>
               <div className="rounded-xl border border-white/10 bg-obsidian-950/75 p-2.5">
                 <div className="font-display text-2xl font-extrabold text-white">{matches.length}</div>
-                <div className="font-mono text-[9px] uppercase tracking-wider text-slate-400">Matches</div>
+                <div className="font-mono text-[9px] uppercase tracking-wider text-slate-400">{t.home.statMatches}</div>
               </div>
               <div className="rounded-xl border border-white/10 bg-obsidian-950/75 p-2.5">
                 <div className="font-display text-2xl font-extrabold text-strike-400">16+</div>
-                <div className="font-mono text-[9px] uppercase tracking-wider text-slate-400">World Sites</div>
+                <div className="font-mono text-[9px] uppercase tracking-wider text-slate-400">{t.home.statWorldSites}</div>
               </div>
             </div>
           </div>
@@ -121,11 +123,11 @@ export default function HomePage({
       {/* QUICK 5-SECTION HUB BAR */}
       <section className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
         {[
-          { to: '/news', label: 'Breaking News', sub: 'Worldwide live feeds', icon: Zap, color: 'text-strike-400' },
-          { to: '/matches', label: 'Match Schedules', sub: 'HIL & FIH Pro League', icon: Calendar, color: 'text-gold-400' },
-          { to: '/players', label: 'Player Profiles', sub: '34+ Stars & Global Search', icon: Users, color: 'text-sky-400' },
-          { to: '/stories', label: 'Player Stories', sub: 'Deep features & journeys', icon: BookOpen, color: 'text-emerald-400' },
-          { to: '/birthdays', label: 'Player Birthdays', sub: `${birthdays?.today?.length || 0} celebrating today!`, icon: Cake, color: 'text-pink-400' },
+          { to: '/news', label: t.nav.news, sub: t.home.hubNewsSub, icon: Zap, color: 'text-strike-400' },
+          { to: '/matches', label: t.nav.matches, sub: t.home.hubMatchesSub, icon: Calendar, color: 'text-gold-400' },
+          { to: '/players', label: t.nav.players, sub: t.home.hubPlayersSub, icon: Users, color: 'text-sky-400' },
+          { to: '/stories', label: t.nav.stories, sub: t.home.hubStoriesSub, icon: BookOpen, color: 'text-emerald-400' },
+          { to: '/birthdays', label: t.nav.birthdays, sub: t.home.hubBirthdaysSub(birthdays?.today?.length || 0), icon: Cake, color: 'text-pink-400' },
         ].map(({ to, label, sub, icon: Icon, color }) => (
           <Link
             key={to}
@@ -152,15 +154,15 @@ export default function HomePage({
             <div className="flex items-center gap-2">
               <span className="hos-slash"><span /><span /></span>
               <h2 className="font-display text-2xl font-extrabold italic uppercase tracking-wide text-white sm:text-3xl">
-                Upcoming <span className="text-gold-400">Matches</span>
+                {t.home.upcomingTitle1} <span className="text-gold-400">{t.home.upcomingTitle2}</span>
               </h2>
             </div>
             <p className="mt-0.5 text-xs text-slate-400">
-              Hockey India League 2026-27 (Mohali) &amp; FIH Hockey Pro League 2026-27
+              {t.home.upcomingSub}
             </p>
           </div>
           <Link to="/matches" className="inline-flex items-center gap-1 text-xs font-bold uppercase tracking-wider text-gold-400 hover:text-gold-300">
-            Full Schedule <ArrowRight className="h-3.5 w-3.5" />
+            {t.home.fullSchedule} <ArrowRight className="h-3.5 w-3.5" />
           </Link>
         </div>
 
@@ -210,11 +212,11 @@ export default function HomePage({
             <div className="flex items-center gap-2">
               <span className="hos-slash"><span /><span /></span>
               <h2 className="font-display text-2xl font-extrabold italic uppercase tracking-wide text-white sm:text-3xl">
-                World <span className="text-strike-400">Breaking News</span>
+                {t.home.worldTitle1} <span className="text-strike-400">{t.home.worldTitle2}</span>
               </h2>
             </div>
             <Link to="/news" className="inline-flex items-center gap-1 text-xs font-bold uppercase tracking-wider text-gold-400 hover:text-gold-300">
-              All News ({news.length}) <ArrowRight className="h-3.5 w-3.5" />
+              {t.home.allNews(news.length)} <ArrowRight className="h-3.5 w-3.5" />
             </Link>
           </div>
 
@@ -239,11 +241,11 @@ export default function HomePage({
               <div className="flex items-center gap-2">
                 <Cake className="h-5 w-5 text-gold-400" />
                 <h3 className="font-display text-xl font-extrabold italic uppercase tracking-wide text-white">
-                  Player <span className="text-gold-400">Birthdays</span>
+                  {t.home.birthdaysTitle1} <span className="text-gold-400">{t.home.birthdaysTitle2}</span>
                 </h3>
               </div>
               <Link to="/birthdays" className="text-xs font-bold text-gold-400 hover:underline">
-                Calendar →
+                {t.home.calendarLink}
               </Link>
             </div>
 
@@ -264,12 +266,12 @@ export default function HomePage({
                       <span className="truncate text-sm font-bold text-white">{p.name}</span>
                       {p.isToday && (
                         <span className="rounded bg-gold-400 px-1.5 py-0.5 font-mono text-[9px] font-black uppercase text-obsidian-950">
-                          TODAY!
+                          {t.home.todayBadge}
                         </span>
                       )}
                     </div>
                     <div className="text-xs text-slate-400">
-                      {p.displayMonthDay} • Turns <span className="font-semibold text-gold-300">{p.ageTurning}</span>
+                      {p.displayMonthDay} • {t.home.turns} <span className="font-semibold text-gold-300">{p.ageTurning}</span>
                     </div>
                   </div>
                   <span className="shrink-0 font-mono text-[11px] font-semibold text-slate-300">
@@ -286,7 +288,7 @@ export default function HomePage({
               <div className="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-gold-400 to-strike-500" />
               <div className="flex items-center gap-2 font-mono text-[10px] font-bold uppercase tracking-widest text-gold-400">
                 <Trophy className="h-3.5 w-3.5" />
-                Featured Player Story
+                {t.home.featuredStory}
               </div>
               <h3 className="mt-2 font-display text-2xl font-extrabold leading-tight text-white">
                 {featuredStory.title}
@@ -298,7 +300,7 @@ export default function HomePage({
                 to="/stories"
                 className="mt-4 inline-flex items-center gap-1.5 rounded-xl bg-white/5 px-4 py-2 text-xs font-bold uppercase tracking-wider text-gold-400 transition hover:bg-white/10"
               >
-                Read Story ({featuredStory.readTime}) <ArrowRight className="h-3.5 w-3.5" />
+                {t.home.readStory} ({featuredStory.readTime}) <ArrowRight className="h-3.5 w-3.5" />
               </Link>
             </div>
           )}
@@ -306,19 +308,19 @@ export default function HomePage({
           {/* World Cup 2026 Quick Snapshot */}
           <div className="hos-card rounded-2xl p-5">
             <div className="font-mono text-[10px] font-bold uppercase tracking-widest text-strike-400">
-              2026 FIH World Cup Champions
+              {t.home.wcChampions}
             </div>
             <div className="mt-3 space-y-2.5 text-sm">
               <div className="flex items-center justify-between rounded-lg bg-white/5 px-3 py-2">
-                <span className="text-slate-300">Men's Gold</span>
+                <span className="text-slate-300">{t.home.mensGold}</span>
                 <span className="font-bold text-white">🇩🇪 Germany (1-0 vs ESP)</span>
               </div>
               <div className="flex items-center justify-between rounded-lg bg-white/5 px-3 py-2">
-                <span className="text-slate-300">Women's Gold</span>
+                <span className="text-slate-300">{t.home.womensGold}</span>
                 <span className="font-bold text-white">🇦🇷 Argentina (SO 3-1)</span>
               </div>
               <div className="flex items-center justify-between rounded-lg bg-white/5 px-3 py-2">
-                <span className="text-slate-300">Top Scorers</span>
+                <span className="text-slate-300">{t.home.topScorers}</span>
                 <span className="font-semibold text-gold-300">Domene (10) • Jansen (8)</span>
               </div>
             </div>

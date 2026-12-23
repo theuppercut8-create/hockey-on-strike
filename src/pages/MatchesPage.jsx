@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { Calendar, MapPin, Tv, Bell, BellRing, Trophy } from 'lucide-react';
 import { getMatchCountdown, getSavedSet, toggleSavedSet } from '../lib/api';
+import { useLang } from '../lib/i18n';
 
 const TOURNAMENTS = [
   { key: 'all', label: 'All Tournaments' },
@@ -10,6 +11,7 @@ const TOURNAMENTS = [
 ];
 
 export default function MatchesPage({ matches, worldCupHonors }) {
+  const { t } = useLang();
   const [tournament, setTournament] = useState('all');
   const [gender, setGender] = useState('All');
   const [reminders, setReminders] = useState(() => getSavedSet('hos_match_reminders'));
@@ -32,11 +34,11 @@ export default function MatchesPage({ matches, worldCupHonors }) {
         <div className="flex items-center gap-2">
           <span className="hos-slash"><span /><span /></span>
           <h1 className="font-display text-3xl font-extrabold italic uppercase tracking-wide text-white sm:text-5xl">
-            Match <span className="text-gold-400">Schedules &amp; Results</span>
+            {t.matches.title1} <span className="text-gold-400">{t.matches.title2}</span>
           </h1>
         </div>
         <p className="mt-1.5 text-sm text-slate-400">
-          HIL 2026-27 (Mohali, Jan 3–24, 2027), FIH Hockey Pro League 2026-27 (Road to LA 2028) aur World Cup 2026 Medal Matches.
+          {t.matches.sub}
         </p>
       </div>
 
@@ -104,7 +106,7 @@ export default function MatchesPage({ matches, worldCupHonors }) {
                       : 'bg-strike-600/25 text-strike-400'
                   }`}
                 >
-                  {isCompleted ? 'FINAL RESULT' : getMatchCountdown(m.date)}
+                  {isCompleted ? t.matches.finalResult : getMatchCountdown(m.date)}
                 </span>
               </div>
 
@@ -171,7 +173,7 @@ export default function MatchesPage({ matches, worldCupHonors }) {
                     }`}
                   >
                     {isReminded ? <BellRing className="h-3.5 w-3.5" /> : <Bell className="h-3.5 w-3.5" />}
-                    {isReminded ? 'Saved' : 'Remind Me'}
+                    {isReminded ? t.matches.saved : t.matches.remindMe}
                   </button>
                 )}
               </div>
@@ -186,30 +188,30 @@ export default function MatchesPage({ matches, worldCupHonors }) {
           <div className="hos-card rounded-2xl p-6">
             <div className="flex items-center gap-2 font-mono text-xs font-bold uppercase tracking-widest text-gold-400">
               <Trophy className="h-4 w-4" />
-              2026 Men's FIH World Cup Honor Roll
+              {t.matches.menHonor}
             </div>
             <div className="mt-4 space-y-2 text-sm">
-              <div className="flex justify-between"><span className="text-slate-400">Gold</span><span className="font-bold text-white">🇩🇪 {worldCupHonors.men.gold}</span></div>
-              <div className="flex justify-between"><span className="text-slate-400">Silver</span><span className="font-bold text-white">🇪🇸 {worldCupHonors.men.silver}</span></div>
-              <div className="flex justify-between"><span className="text-slate-400">Bronze</span><span className="font-bold text-white">🇦🇷 {worldCupHonors.men.bronze}</span></div>
-              <div className="flex justify-between"><span className="text-slate-400">Top Scorer &amp; MVP</span><span className="font-semibold text-gold-300">{worldCupHonors.men.topScorer}</span></div>
-              <div className="flex justify-between"><span className="text-slate-400">Best Goalkeeper</span><span className="text-slate-200">{worldCupHonors.men.bestGK}</span></div>
-              <div className="flex justify-between"><span className="text-slate-400">Best Young Player</span><span className="text-slate-200">{worldCupHonors.men.bestYoung}</span></div>
+              <div className="flex justify-between"><span className="text-slate-400">{t.matches.gold}</span><span className="font-bold text-white">🇩🇪 {worldCupHonors.men.gold}</span></div>
+              <div className="flex justify-between"><span className="text-slate-400">{t.matches.silver}</span><span className="font-bold text-white">🇪🇸 {worldCupHonors.men.silver}</span></div>
+              <div className="flex justify-between"><span className="text-slate-400">{t.matches.bronze}</span><span className="font-bold text-white">🇦🇷 {worldCupHonors.men.bronze}</span></div>
+              <div className="flex justify-between"><span className="text-slate-400">{t.matches.topScorerMvp}</span><span className="font-semibold text-gold-300">{worldCupHonors.men.topScorer}</span></div>
+              <div className="flex justify-between"><span className="text-slate-400">{t.matches.bestGK}</span><span className="text-slate-200">{worldCupHonors.men.bestGK}</span></div>
+              <div className="flex justify-between"><span className="text-slate-400">{t.matches.bestYoung}</span><span className="text-slate-200">{worldCupHonors.men.bestYoung}</span></div>
             </div>
           </div>
 
           <div className="hos-card rounded-2xl p-6">
             <div className="flex items-center gap-2 font-mono text-xs font-bold uppercase tracking-widest text-strike-400">
               <Trophy className="h-4 w-4" />
-              2026 Women's FIH World Cup Honor Roll
+              {t.matches.womenHonor}
             </div>
             <div className="mt-4 space-y-2 text-sm">
-              <div className="flex justify-between"><span className="text-slate-400">Gold</span><span className="font-bold text-white">🇦🇷 {worldCupHonors.women.gold}</span></div>
-              <div className="flex justify-between"><span className="text-slate-400">Silver</span><span className="font-bold text-white">🇳🇱 {worldCupHonors.women.silver}</span></div>
-              <div className="flex justify-between"><span className="text-slate-400">Bronze</span><span className="font-bold text-white">🇧🇪 {worldCupHonors.women.bronze}</span></div>
-              <div className="flex justify-between"><span className="text-slate-400">Final Score</span><span className="font-mono font-bold text-gold-300">{worldCupHonors.women.finalScore}</span></div>
-              <div className="flex justify-between"><span className="text-slate-400">Top Scorer</span><span className="font-semibold text-gold-300">{worldCupHonors.women.topScorer}</span></div>
-              <div className="flex justify-between"><span className="text-slate-400">Hosts</span><span className="text-slate-200">{worldCupHonors.women.hosts}</span></div>
+              <div className="flex justify-between"><span className="text-slate-400">{t.matches.gold}</span><span className="font-bold text-white">🇦🇷 {worldCupHonors.women.gold}</span></div>
+              <div className="flex justify-between"><span className="text-slate-400">{t.matches.silver}</span><span className="font-bold text-white">🇳🇱 {worldCupHonors.women.silver}</span></div>
+              <div className="flex justify-between"><span className="text-slate-400">{t.matches.bronze}</span><span className="font-bold text-white">🇧🇪 {worldCupHonors.women.bronze}</span></div>
+              <div className="flex justify-between"><span className="text-slate-400">{t.matches.finalScore}</span><span className="font-mono font-bold text-gold-300">{worldCupHonors.women.finalScore}</span></div>
+              <div className="flex justify-between"><span className="text-slate-400">{t.matches.topScorer}</span><span className="font-semibold text-gold-300">{worldCupHonors.women.topScorer}</span></div>
+              <div className="flex justify-between"><span className="text-slate-400">{t.matches.hosts}</span><span className="text-slate-200">{worldCupHonors.women.hosts}</span></div>
             </div>
           </div>
         </section>

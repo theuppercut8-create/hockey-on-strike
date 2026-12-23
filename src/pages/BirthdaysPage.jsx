@@ -1,8 +1,10 @@
 import React, { useState } from 'react';
 import { Cake, Sparkles, Copy, Check, Calendar } from 'lucide-react';
 import PlayerAvatar from '../components/PlayerAvatar';
+import { useLang } from '../lib/i18n';
 
 export default function BirthdaysPage({ birthdays }) {
+  const { t } = useLang();
   const [selectedMonth, setSelectedMonth] = useState(() => new Date().getMonth() + 1);
   const [copiedId, setCopiedId] = useState(null);
 
@@ -27,11 +29,11 @@ export default function BirthdaysPage({ birthdays }) {
         <div className="flex items-center gap-2">
           <span className="hos-slash"><span /><span /></span>
           <h1 className="font-display text-3xl font-extrabold italic uppercase tracking-wide text-white sm:text-5xl">
-            Player <span className="text-gold-400">Birthdays</span>
+            {t.birthdays.title1} <span className="text-gold-400">{t.birthdays.title2}</span>
           </h1>
         </div>
         <p className="mt-1.5 text-sm text-slate-400">
-          Live birthday tracker (As of <span className="font-mono text-gold-300">{birthdays.asOf}</span>) — ek click mein social media birthday wish caption copy karein!
+          {t.birthdays.subPrefix} <span className="font-mono text-gold-300">{birthdays.asOf}</span>{t.birthdays.subSuffix}
         </p>
       </div>
 
@@ -39,7 +41,7 @@ export default function BirthdaysPage({ birthdays }) {
       <section className="mt-6">
         <div className="mb-3 flex items-center gap-2 font-mono text-xs font-bold uppercase tracking-widest text-gold-400">
           <Sparkles className="h-4 w-4" />
-          Celebrating Today ({birthdays.today?.length || 0})
+          {t.birthdays.celebratingToday(birthdays.today?.length || 0)}
         </div>
 
         {birthdays.today?.length > 0 ? (
@@ -53,7 +55,7 @@ export default function BirthdaysPage({ birthdays }) {
                   <PlayerAvatar player={p} size="lg" />
                   <div className="flex-1 text-center sm:text-left">
                     <span className="inline-flex items-center gap-1 rounded-full bg-gold-400 px-3 py-0.5 font-mono text-[10px] font-black uppercase tracking-widest text-obsidian-950">
-                      🎂 Happy Birthday Today!
+                      {t.birthdays.happyBirthdayToday}
                     </span>
                     <h2 className="mt-2 font-display text-3xl font-extrabold italic uppercase text-white">
                       {p.name}
@@ -69,7 +71,7 @@ export default function BirthdaysPage({ birthdays }) {
                       className="mt-4 inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-gold-400 to-gold-500 px-4 py-2 text-xs font-black uppercase tracking-wider text-obsidian-950 shadow-lg transition hover:brightness-110"
                     >
                       {copiedId === p.id ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
-                      {copiedId === p.id ? 'Wish Caption Copied!' : 'Copy Birthday Wish Post'}
+                      {copiedId === p.id ? t.birthdays.wishCopied : t.birthdays.copyWishPost}
                     </button>
                   </div>
                 </div>
@@ -78,7 +80,7 @@ export default function BirthdaysPage({ birthdays }) {
           </div>
         ) : (
           <div className="hos-card rounded-2xl p-6 text-center text-sm text-slate-400">
-            No tracked player birthday exactly today — check the upcoming birthdays below!
+            {t.birthdays.noToday}
           </div>
         )}
       </section>
@@ -87,7 +89,7 @@ export default function BirthdaysPage({ birthdays }) {
       <section className="mt-10 grid gap-8 lg:grid-cols-2">
         <div>
           <h2 className="mb-3 flex items-center gap-2 font-display text-2xl font-extrabold italic uppercase text-white">
-            <Cake className="h-5 w-5 text-strike-400" /> Next 7 Days
+            <Cake className="h-5 w-5 text-strike-400" /> {t.birthdays.next7}
           </h2>
           <div className="space-y-3">
             {birthdays.next7Days?.length > 0 ? (
@@ -115,7 +117,7 @@ export default function BirthdaysPage({ birthdays }) {
                       className="inline-flex items-center gap-1 text-[11px] font-semibold text-gold-400 hover:text-gold-300"
                     >
                       {copiedId === p.id ? <Check className="h-3 w-3" /> : <Copy className="h-3 w-3" />}
-                      {copiedId === p.id ? 'Copied' : 'Copy Wish'}
+                      {copiedId === p.id ? t.stories?.copied || 'Copied' : t.birthdays.copyWish}
                     </button>
                   </div>
                 </div>
@@ -128,7 +130,7 @@ export default function BirthdaysPage({ birthdays }) {
 
         <div>
           <h2 className="mb-3 flex items-center gap-2 font-display text-2xl font-extrabold italic uppercase text-white">
-            <Calendar className="h-5 w-5 text-gold-400" /> Coming Up Soon
+            <Calendar className="h-5 w-5 text-gold-400" /> {t.birthdays.comingUp}
           </h2>
           <div className="space-y-3">
             {birthdays.upcoming30Days?.slice(0, 5).map((p) => (
@@ -166,7 +168,7 @@ export default function BirthdaysPage({ birthdays }) {
       {/* 12-MONTH INTERACTIVE CALENDAR */}
       <section className="mt-12">
         <h2 className="mb-4 font-display text-2xl font-extrabold italic uppercase text-white sm:text-3xl">
-          12-Month <span className="text-gold-400">Birthday Calendar</span>
+          {t.birthdays.calendar1} <span className="text-gold-400">{t.birthdays.calendar2}</span>
         </h2>
 
         <div className="grid grid-cols-4 gap-2 sm:grid-cols-6 lg:grid-cols-12">

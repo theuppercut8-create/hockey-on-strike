@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { RefreshCw, Search, Bookmark, Globe, Zap } from 'lucide-react';
 import NewsCard from '../components/NewsCard';
+import { useLang } from '../lib/i18n';
 
 const CATEGORIES = [
   'All',
@@ -26,6 +27,7 @@ export default function NewsPage({
   onToggleSaveNews,
   onOpenNews,
 }) {
+  const { t } = useLang();
   const [category, setCategory] = useState('All');
   const [query, setQuery] = useState('');
 
@@ -56,23 +58,23 @@ export default function NewsPage({
           <div className="flex items-center gap-2">
             <span className="hos-slash"><span /><span /></span>
             <h1 className="font-display text-3xl font-extrabold italic uppercase tracking-wide text-white sm:text-5xl">
-              Global <span className="text-strike-400">Breaking News</span>
+              {t.news.title1} <span className="text-strike-400">{t.news.title2}</span>
             </h1>
           </div>
           <p className="mt-1.5 text-sm text-slate-400">
-            Duniya bhar ki hockey websites (FIH, Hockey India, The Hockey Paper, EuroHockey, Hockey Australia &amp; more) se seedhi live news.
+            {t.news.sub}
           </p>
           <div className="mt-3 flex flex-wrap items-center gap-2 font-mono text-[11px]">
             <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-0.5 text-emerald-300">
               <Globe className="h-3 w-3" />
-              {liveFeedsOk}/{totalFeeds} Feeds Live
+              {t.news.feedsLive(liveFeedsOk, totalFeeds)}
             </span>
             <span className="rounded-full bg-white/5 px-2.5 py-0.5 text-slate-300">
-              {liveCount} Live Headlines Synced
+              {t.news.headlinesSynced(liveCount)}
             </span>
             {lastSynced && (
               <span className="rounded-full bg-white/5 px-2.5 py-0.5 text-slate-400">
-                Updated {new Date(lastSynced).toLocaleTimeString('en-IN')}
+                {t.news.updatedAt} {new Date(lastSynced).toLocaleTimeString('en-IN')}
               </span>
             )}
           </div>
@@ -84,7 +86,7 @@ export default function NewsPage({
           className="inline-flex shrink-0 items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-strike-600 to-strike-500 px-5 py-2.5 text-xs font-bold uppercase tracking-wider text-white shadow-lg shadow-strike-600/30 transition hover:brightness-110 disabled:opacity-60"
         >
           <RefreshCw className={`h-4 w-4 ${isSyncing ? 'animate-spin' : ''}`} />
-          {isSyncing ? 'Syncing World Feeds...' : 'Sync All Global Feeds'}
+          {isSyncing ? t.syncingWorld : t.syncGlobal}
         </button>
       </div>
 
@@ -139,7 +141,7 @@ export default function NewsPage({
             type="text"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search news, player, team, HIL..."
+            placeholder={t.news.searchPlaceholder}
             className="w-full rounded-xl border border-white/10 bg-obsidian-900 py-2.5 pl-9 pr-4 text-sm text-white placeholder-slate-500 focus:border-gold-400/60 focus:outline-none"
           />
         </div>
@@ -148,8 +150,8 @@ export default function NewsPage({
       {/* Results Grid */}
       {filtered.length === 0 ? (
         <div className="hos-card mt-8 rounded-2xl p-12 text-center">
-          <p className="font-display text-2xl font-bold text-slate-300">No stories matched your filter.</p>
-          <p className="mt-1 text-sm text-slate-500">Try switching back to "All" or clearing the search box.</p>
+          <p className="font-display text-2xl font-bold text-slate-300">{t.news.noResults}</p>
+          <p className="mt-1 text-sm text-slate-500">{t.news.noResultsSub}</p>
         </div>
       ) : (
         <div className="mt-6 grid gap-5 md:grid-cols-2 lg:grid-cols-3">

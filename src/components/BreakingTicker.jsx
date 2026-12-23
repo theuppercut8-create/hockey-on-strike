@@ -1,8 +1,10 @@
 import React from 'react';
 import { Zap } from 'lucide-react';
 import { Link } from 'react-router-dom';
+import { useLang } from '../lib/i18n';
 
 export default function BreakingTicker({ items = [] }) {
+  const { t } = useLang();
   const headlines = items.slice(0, 10);
   if (headlines.length === 0) return null;
   const doubled = [...headlines, ...headlines];
@@ -14,7 +16,7 @@ export default function BreakingTicker({ items = [] }) {
           <div className="hos-skew-badge -ml-1 flex items-center gap-1.5 bg-gradient-to-r from-strike-600 to-strike-500 px-4 py-1.5 shadow-lg">
             <span className="flex items-center gap-1.5 font-display text-xs font-extrabold italic tracking-widest text-white sm:text-sm">
               <Zap className="h-3.5 w-3.5 fill-gold-300 text-gold-300" />
-              BREAKING
+              {t.breaking}
             </span>
           </div>
         </div>

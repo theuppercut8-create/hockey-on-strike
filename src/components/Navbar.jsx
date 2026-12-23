@@ -12,42 +12,44 @@ import {
   RefreshCw,
   Home,
 } from 'lucide-react';
-
-const NAV_ITEMS = [
-  { to: '/', label: 'Home', icon: Home, end: true },
-  { to: '/news', label: 'Breaking News', icon: Newspaper },
-  { to: '/matches', label: 'Schedules', icon: Calendar },
-  { to: '/players', label: 'Players', icon: Users },
-  { to: '/stories', label: 'Stories', icon: BookOpen },
-  { to: '/birthdays', label: 'Birthdays', icon: Cake },
-  { to: '/sources', label: 'Global Sites', icon: Globe },
-];
+import { useLang } from '../lib/i18n';
 
 export default function Navbar({ liveFeedsOk = 0, totalFeeds = 9, onSync, isSyncing }) {
   const [open, setOpen] = useState(false);
+  const { lang, setLang, t } = useLang();
+
+  const NAV_ITEMS = [
+    { to: '/', label: t.nav.home, icon: Home, end: true },
+    { to: '/news', label: t.nav.news, icon: Newspaper },
+    { to: '/matches', label: t.nav.matches, icon: Calendar },
+    { to: '/players', label: t.nav.players, icon: Users },
+    { to: '/stories', label: t.nav.stories, icon: BookOpen },
+    { to: '/birthdays', label: t.nav.birthdays, icon: Cake },
+    { to: '/sources', label: t.nav.sources, icon: Globe },
+  ];
 
   return (
     <header className="sticky top-0 z-50 border-b border-white/10 bg-obsidian-950/90 backdrop-blur-xl">
-      <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-2.5 sm:px-6">
+      <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 py-2.5 sm:px-6">
         {/* Brand */}
-        <Link to="/" className="group flex shrink-0 items-center gap-3">
+        <Link to="/" className="group flex shrink-0 items-center gap-2.5 sm:gap-3">
           <img
             src="/brand/logo-transparent.png"
             alt="Hockey On Strike Logo"
-            className="h-11 w-11 object-contain drop-shadow-[0_0_12px_rgba(225,29,46,0.55)] transition-transform duration-200 group-hover:scale-105 sm:h-12 sm:w-12"
+            className="h-10 w-10 object-contain drop-shadow-[0_0_12px_rgba(225,29,46,0.55)] transition-transform duration-200 group-hover:scale-105 sm:h-12 sm:w-12"
           />
           <div className="leading-none">
             <div className="flex items-center gap-2">
-              <span className="font-display text-xl font-extrabold italic tracking-wide text-white sm:text-2xl">
+              <span className="font-display text-lg font-extrabold italic tracking-wide text-white sm:text-2xl">
                 HOCKEY <span className="text-gold-400">ON STRIKE</span>
               </span>
-              <span className="hos-slash hidden sm:inline-flex" aria-hidden="true">
+              <span className="hos-slash hidden xl:inline-flex" aria-hidden="true">
                 <span />
                 <span />
               </span>
             </div>
-            <p className="mt-0.5 font-mono text-[10px] font-semibold uppercase tracking-[0.2em] text-slate-400">
-              Global Field Hockey Hub
+            <p className="mt-0.5 font-mono text-[9px] font-semibold uppercase tracking-[0.18em] text-slate-400 sm:text-[10px]">
+              {t.brandSub}
             </p>
           </div>
         </Link>
@@ -60,7 +62,7 @@ export default function Navbar({ liveFeedsOk = 0, totalFeeds = 9, onSync, isSync
               to={to}
               end={end}
               className={({ isActive }) =>
-                `flex items-center gap-1.5 rounded-lg px-3 py-2 text-xs font-semibold uppercase tracking-wider transition-all ${
+                `flex items-center gap-1.5 rounded-lg px-2.5 py-2 text-[11px] font-semibold uppercase tracking-wider transition-all xl:px-3 xl:text-xs ${
                   isActive
                     ? 'bg-gradient-to-r from-strike-600 to-strike-500 text-white shadow-lg shadow-strike-600/30'
                     : 'text-slate-300 hover:bg-white/5 hover:text-gold-400'
@@ -68,25 +70,55 @@ export default function Navbar({ liveFeedsOk = 0, totalFeeds = 9, onSync, isSync
               }
             >
               <Icon className="h-3.5 w-3.5" />
-              {label}
+              <span className="whitespace-nowrap">{label}</span>
             </NavLink>
           ))}
         </nav>
 
-        {/* Sync Status + Mobile toggle */}
-        <div className="flex items-center gap-2">
+        {/* Language Toggle + Sync Status + Mobile toggle */}
+        <div className="flex shrink-0 items-center gap-2">
+          {/* EN / हिं Switch */}
+          <div
+            role="group"
+            aria-label="Language switch"
+            className="inline-flex items-center rounded-full border border-gold-400/40 bg-obsidian-900 p-0.5 font-mono text-[11px] font-bold"
+          >
+            <button
+              type="button"
+              onClick={() => setLang('en')}
+              className={`rounded-full px-2.5 py-1 transition ${
+                lang === 'en'
+                  ? 'bg-gold-400 text-obsidian-950 shadow'
+                  : 'text-slate-300 hover:text-white'
+              }`}
+            >
+              EN
+            </button>
+            <button
+              type="button"
+              onClick={() => setLang('hi')}
+              className={`rounded-full px-2.5 py-1 transition ${
+                lang === 'hi'
+                  ? 'bg-strike-500 text-white shadow'
+                  : 'text-slate-300 hover:text-white'
+              }`}
+            >
+              हिं
+            </button>
+          </div>
+
           <button
             onClick={onSync}
             disabled={isSyncing}
             title="Sync all global hockey websites now"
-            className="hidden items-center gap-2 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3 py-1.5 font-mono text-[11px] font-semibold text-emerald-300 transition hover:bg-emerald-500/20 disabled:opacity-60 sm:flex"
+            className="hidden items-center gap-1.5 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-1.5 font-mono text-[11px] font-semibold text-emerald-300 transition hover:bg-emerald-500/20 disabled:opacity-60 sm:flex"
           >
             <span className="relative flex h-2 w-2">
               <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75" />
               <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-400" />
             </span>
-            <span>
-              {isSyncing ? 'SYNCING...' : `${liveFeedsOk}/${totalFeeds} LIVE`}
+            <span className="whitespace-nowrap">
+              {isSyncing ? t.syncing : t.liveBadge(liveFeedsOk, totalFeeds)}
             </span>
             <RefreshCw className={`h-3 w-3 ${isSyncing ? 'animate-spin' : ''}`} />
           </button>
@@ -132,7 +164,7 @@ export default function Navbar({ liveFeedsOk = 0, totalFeeds = 9, onSync, isSync
             className="mt-3 flex w-full items-center justify-center gap-2 rounded-lg border border-emerald-500/30 bg-emerald-500/10 py-2 font-mono text-xs font-semibold text-emerald-300"
           >
             <RefreshCw className={`h-3.5 w-3.5 ${isSyncing ? 'animate-spin' : ''}`} />
-            {isSyncing ? 'Syncing global feeds...' : `Sync Global Feeds (${liveFeedsOk}/${totalFeeds} Live)`}
+            {isSyncing ? t.syncingWorld : t.syncFeedsBtn(liveFeedsOk, totalFeeds)}
           </button>
         </div>
       )}

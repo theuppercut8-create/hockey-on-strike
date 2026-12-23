@@ -1,6 +1,7 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { Globe, ExternalLink } from 'lucide-react';
+import { useLang } from '../lib/i18n';
 
 const QUICK_SITES = [
   { name: 'FIH Official', url: 'https://www.fih.hockey' },
@@ -12,6 +13,7 @@ const QUICK_SITES = [
 ];
 
 export default function Footer({ lastSynced }) {
+  const { t } = useLang();
   return (
     <footer className="mt-16 border-t border-white/10 bg-obsidian-950/95">
       <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6">
@@ -33,8 +35,7 @@ export default function Footer({ lastSynced }) {
               </div>
             </div>
             <p className="mt-3 text-sm leading-relaxed text-slate-400">
-              Duniya bhar ki hockey websites se connected — breaking news, HIL &amp; FIH Pro League schedules,
-              player profiles, inspiring stories aur har player ke birthdays ek hi jagah.
+              {t.footer.desc}
             </p>
             <div className="mt-4 inline-flex items-center gap-2 rounded-lg border border-white/10 bg-obsidian-900 px-3 py-1.5">
               <span className="h-2 w-2 rounded-full bg-gold-400" />
@@ -46,21 +47,21 @@ export default function Footer({ lastSynced }) {
 
           <div>
             <h4 className="mb-3 flex items-center gap-2 font-display text-sm font-bold uppercase tracking-widest text-gold-400">
-              Sections
+              {t.footer.sections}
             </h4>
             <ul className="grid grid-cols-2 gap-2 text-sm text-slate-400">
-              <li><Link to="/news" className="hover:text-white">Breaking News</Link></li>
-              <li><Link to="/matches" className="hover:text-white">Match Schedules</Link></li>
-              <li><Link to="/players" className="hover:text-white">Player Profiles</Link></li>
-              <li><Link to="/stories" className="hover:text-white">Player Stories</Link></li>
-              <li><Link to="/birthdays" className="hover:text-white">Player Birthdays</Link></li>
-              <li><Link to="/sources" className="hover:text-white">Global Sources</Link></li>
+              <li><Link to="/news" className="hover:text-white">{t.nav.news}</Link></li>
+              <li><Link to="/matches" className="hover:text-white">{t.nav.matches}</Link></li>
+              <li><Link to="/players" className="hover:text-white">{t.nav.players}</Link></li>
+              <li><Link to="/stories" className="hover:text-white">{t.nav.stories}</Link></li>
+              <li><Link to="/birthdays" className="hover:text-white">{t.nav.birthdays}</Link></li>
+              <li><Link to="/sources" className="hover:text-white">{t.nav.sources}</Link></li>
             </ul>
           </div>
 
           <div>
             <h4 className="mb-3 flex items-center gap-2 font-display text-sm font-bold uppercase tracking-widest text-gold-400">
-              <Globe className="h-4 w-4" /> Connected Hockey Sites
+              <Globe className="h-4 w-4" /> {t.footer.connectedSites}
             </h4>
             <div className="flex flex-wrap gap-2">
               {QUICK_SITES.map((s) => (
@@ -83,8 +84,8 @@ export default function Footer({ lastSynced }) {
           <p>© {new Date().getFullYear()} Hockey On Strike • All rights reserved.</p>
           <p className="font-mono text-[11px]">
             {lastSynced
-              ? `Last Global Feed Sync: ${new Date(lastSynced).toLocaleTimeString('en-IN')}`
-              : 'Live Aggregator Ready'}
+              ? `${t.footer.lastSync} ${new Date(lastSynced).toLocaleTimeString('en-IN')}`
+              : t.footer.ready}
           </p>
         </div>
       </div>

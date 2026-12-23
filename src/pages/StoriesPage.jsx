@@ -1,7 +1,9 @@
 import React, { useMemo, useState } from 'react';
 import { BookOpen, Clock, X, Quote, Share2, Check, ArrowRight, Globe, ExternalLink } from 'lucide-react';
+import { useLang } from '../lib/i18n';
 
 export default function StoriesPage({ stories, news }) {
+  const { t } = useLang();
   const [category, setCategory] = useState('All');
   const [active, setActive] = useState(null);
   const [copied, setCopied] = useState(false);
@@ -45,11 +47,11 @@ export default function StoriesPage({ stories, news }) {
         <div className="flex items-center gap-2">
           <span className="hos-slash"><span /><span /></span>
           <h1 className="font-display text-3xl font-extrabold italic uppercase tracking-wide text-white sm:text-5xl">
-            Player <span className="text-gold-400">Stories</span>
+            {t.stories.title1} <span className="text-gold-400">{t.stories.title2}</span>
           </h1>
         </div>
         <p className="mt-1.5 text-sm text-slate-400">
-          Inspiring origin journeys, World Cup glory, legendary comebacks, auction drama aur champions ka mindset.
+          {t.stories.sub}
         </p>
       </div>
 
@@ -113,7 +115,7 @@ export default function StoriesPage({ stories, news }) {
               <div className="mt-5 flex items-center justify-between border-t border-white/5 pt-3 text-xs">
                 <span className="font-mono text-slate-500">{s.publishedAt}</span>
                 <span className="inline-flex items-center gap-1 font-bold uppercase tracking-wider text-gold-400 group-hover:translate-x-0.5 transition">
-                  Read Full Story <ArrowRight className="h-3.5 w-3.5" />
+                  {t.stories.readFullStory} <ArrowRight className="h-3.5 w-3.5" />
                 </span>
               </div>
             </div>
@@ -127,7 +129,7 @@ export default function StoriesPage({ stories, news }) {
           <div className="mb-4 flex items-center gap-2">
             <Globe className="h-5 w-5 text-strike-400" />
             <h2 className="font-display text-2xl font-extrabold italic uppercase text-white">
-              Live Player Stories <span className="text-strike-400">From Around The World</span>
+              {t.stories.liveTitle1} <span className="text-strike-400">{t.stories.liveTitle2}</span>
             </h2>
           </div>
           <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
@@ -148,7 +150,7 @@ export default function StoriesPage({ stories, news }) {
                   </h3>
                 </div>
                 <div className="mt-3 flex items-center justify-end gap-1 text-xs font-semibold text-gold-400">
-                  Open Story <ExternalLink className="h-3 w-3" />
+                  {t.stories.openStory} <ExternalLink className="h-3 w-3" />
                 </div>
               </a>
             ))}
@@ -218,7 +220,7 @@ export default function StoriesPage({ stories, news }) {
                   className="inline-flex items-center gap-2 rounded-xl border border-white/15 bg-white/5 px-4 py-2 text-xs font-bold uppercase tracking-wider text-white hover:bg-white/10"
                 >
                   {copied ? <Check className="h-4 w-4 text-emerald-400" /> : <Share2 className="h-4 w-4" />}
-                  {copied ? 'Copied!' : 'Copy Share Text'}
+                  {copied ? t.stories.copied : t.stories.copyShare}
                 </button>
               </div>
             </div>
