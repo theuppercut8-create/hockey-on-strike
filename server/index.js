@@ -9,6 +9,7 @@ import { PLAYERS } from './data/players.js';
 import { MATCHES, WORLD_CUP_HONORS } from './data/matches.js';
 import { STORIES } from './data/stories.js';
 import { GLOBAL_SOURCES, CURATED_BREAKING_NEWS } from './data/sources.js';
+import { HINDI_FEEDS, STORIES_HI, MATCHES_HI, CURATED_HI_NEWS } from './data/hiTranslations.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -33,9 +34,33 @@ let newsCache = {
   liveCount: 0,
   isSyncing: false,
 };
+let hindiNewsCache = {
+  items: [...CURATED_HI_NEWS],
+  lastSynced: null,
+  isSyncing: false,
+};
 const CACHE_TTL_MS = 10 * 60 * 1000; // 10 minutes
 const wikiCache = new Map();
 const hiCache = new Map(); // English -> Hindi translation cache
+
+async function translateMyMemoryHi(text) {
+  const clean = String(text || '').trim().slice(0, 480);
+  if (!clean) return '';
+  try {
+    const url = `https://api.mymemory.translated.net/get?q=${encodeURIComponent(clean)}&langpair=en|hi`;
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 5000);
+    const resp = await fetch(url, { signal: controller.signal });
+    clearTimeout(timer);
+    if (!resp.ok) return clean;
+    const data = await resp.json();
+    const out = String(data?.responseData?.translatedText || '').trim();
+    if (!out || out.toLowerCase().includes('mymemory warning')) return clean;
+    return out;
+  } catch {
+    return clean;
+  }
+}
 
 async function translateSingleHi(text) {
   const clean = String(text || '').trim();
@@ -46,21 +71,29 @@ async function translateSingleHi(text) {
       clean.slice(0, 1200)
     )}`;
     const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 5000);
+    const timer = setTimeout(() => controller.abort(), 4500);
     const resp = await fetch(url, {
       signal: controller.signal,
       headers: { 'User-Agent': 'Mozilla/5.0 HockeyOnStrike/1.0' },
     });
     clearTimeout(timer);
-    if (!resp.ok) return clean;
+    if (!resp.ok) throw new Error(`GTX ${resp.status}`);
     const data = await resp.json();
-    const out = Array.isArray(data?.[0]) ? data[0].map((part) => part?.[0] || '').join('') : clean;
-    const finalOut = out.trim() || clean;
-    if (hiCache.size > 4000) hiCache.clear();
-    hiCache.set(clean, finalOut);
-    return finalOut;
+    const out = Array.isArray(data?.[0]) ? data[0].map((part) => part?.[0] || '').join('') : '';
+    const finalOut = out.trim();
+    if (finalOut && finalOut !== clean) {
+      if (hiCache.size > 4000) hiCache.clear();
+      hiCache.set(clean, finalOut);
+      return finalOut;
+    }
+    throw new Error('GTX empty');
   } catch {
-    return clean;
+    const mm = await translateMyMemoryHi(clean);
+    if (mm && mm !== clean) {
+      if (hiCache.size > 4000) hiCache.clear();
+      hiCache.set(clean, mm);
+    }
+    return mm || clean;
   }
 }
 
@@ -150,22 +183,76 @@ async function translateBatchHi(texts = []) {
   return results;
 }
 
+async function syncHindiFeeds(force = false) {
+  const isFresh =
+    hindiNewsCache.lastSynced &&
+    Date.now() - new Date(hindiNewsCache.lastSynced).getTime() < CACHE_TTL_MS;
+  if (!force && isFresh) return hindiNewsCache;
+  if (hindiNewsCache.isSyncing) return hindiNewsCache;
+
+  hindiNewsCache.isSyncing = true;
+  const fetched = [];
+  await Promise.all(
+    HINDI_FEEDS.map(async (source) => {
+      try {
+        const xml = await fetchWithTimeout(source.rssUrl, 6500);
+        const parsed = parseRssItems(xml, source);
+        fetched.push(...parsed);
+      } catch {
+        // skip failed single feed gracefully
+      }
+    })
+  );
+
+  const seen = new Set();
+  const merged = [];
+  const sortedLive = fetched
+    .filter((item) => /[\u0900-\u097F]/.test(item.title))
+    .map((item) => ({
+      ...item,
+      summary:
+        item.summary.includes('Click "Read Full Story"')
+          ? `${item.source} द्वारा प्रकाशित ताज़ा हॉकी खबर। पूरा लेख पढ़ने के लिए "पढ़ें" पर क्लिक करें।`
+          : item.summary,
+    }))
+    .sort((a, b) => new Date(b.publishedAt).getTime() - new Date(a.publishedAt).getTime());
+
+  for (const item of [...CURATED_HI_NEWS, ...sortedLive]) {
+    const key = item.title.replace(/\s+/g, '').slice(0, 36);
+    if (seen.has(key)) continue;
+    seen.add(key);
+    merged.push(item);
+  }
+
+  // Keep fresh live breaking items near top while preserving curated HIL/Pro League highlights
+  merged.sort((a, b) => new Date(b.publishedAt).getTime() - new Date(a.publishedAt).getTime());
+
+  hindiNewsCache = {
+    items: merged.slice(0, 90),
+    lastSynced: new Date().toISOString(),
+    liveCount: sortedLive.length,
+    isSyncing: false,
+  };
+  return hindiNewsCache;
+}
+
 async function localizeNewsItems(items = [], lang = 'en') {
   if (lang !== 'hi') return items;
-  const limit = Math.min(items.length, 45);
+  const hiData = await syncHindiFeeds(false);
+  if (hiData.items && hiData.items.length >= 6) {
+    return hiData.items;
+  }
+  const limit = Math.min(items.length, 30);
   const head = items.slice(0, limit);
   const titles = await translateBatchHi(head.map((x) => x.title));
   const summaries = await translateBatchHi(head.map((x) => x.summary));
-  return [
-    ...head.map((item, idx) => ({
-      ...item,
-      title: titles[idx] || item.title,
-      summary: summaries[idx] || item.summary,
-      originalTitle: item.title,
-      translated: true,
-    })),
-    ...items.slice(limit),
-  ];
+  return head.map((item, idx) => ({
+    ...item,
+    title: titles[idx] || item.title,
+    summary: summaries[idx] || item.summary,
+    originalTitle: item.title,
+    translated: true,
+  }));
 }
 
 function stripHtml(str = '') {
@@ -506,6 +593,9 @@ app.get('/api/news', async (req, res) => {
 
   try {
     const data = await syncAllFeeds(force);
+    if (lang === 'hi' && force) {
+      await syncHindiFeeds(true);
+    }
     let items = data.items;
     if (category && category !== 'All') {
       items = items.filter(
@@ -576,13 +666,11 @@ app.get('/api/sources', async (req, res) => {
 app.get('/api/matches', async (req, res) => {
   const lang = req.query.lang === 'hi' ? 'hi' : 'en';
   if (lang === 'hi') {
-    const notes = await translateBatchHi(MATCHES.map((m) => m.note || ''));
-    const stages = await translateBatchHi(MATCHES.map((m) => m.stage || ''));
     return res.json({
-      matches: MATCHES.map((m, i) => ({
+      matches: MATCHES.map((m) => ({
         ...m,
-        note: notes[i] || m.note,
-        stage: stages[i] || m.stage,
+        stage: MATCHES_HI[m.id]?.stage || m.stage,
+        note: MATCHES_HI[m.id]?.note || m.note,
       })),
       worldCupHonors: WORLD_CUP_HONORS,
       lang,
@@ -605,15 +693,12 @@ app.get('/api/players', (_req, res) => {
 app.get('/api/stories', async (req, res) => {
   const lang = req.query.lang === 'hi' ? 'hi' : 'en';
   if (lang === 'hi') {
-    const titles = await translateBatchHi(STORIES.map((s) => s.title));
-    const subtitles = await translateBatchHi(STORIES.map((s) => s.subtitle));
-    const quotes = await translateBatchHi(STORIES.map((s) => s.quote || ''));
     return res.json({
-      stories: STORIES.map((s, i) => ({
+      stories: STORIES.map((s) => ({
         ...s,
-        title: titles[i] || s.title,
-        subtitle: subtitles[i] || s.subtitle,
-        quote: quotes[i] || s.quote,
+        title: STORIES_HI[s.id]?.title || s.title,
+        subtitle: STORIES_HI[s.id]?.subtitle || s.subtitle,
+        quote: STORIES_HI[s.id]?.quote || s.quote,
         translated: true,
       })),
       lang,
@@ -707,16 +792,18 @@ if (fs.existsSync(distDir)) {
 
 app.listen(PORT, () => {
   console.log(`\n🏑 Hockey On Strike API running at http://localhost:${PORT}`);
-  // Warm feed cache immediately on boot
+  // Warm both English & native Hindi feeds immediately on boot!
   syncAllFeeds(true)
     .then((c) => {
       console.log(
-        `✅ Global Hockey Sync: ${c.liveFeedsOk}/${c.totalFeeds} live feeds | ${c.items.length} stories cached`
+        `✅ Global Hockey Sync (EN): ${c.liveFeedsOk}/${c.totalFeeds} live feeds | ${c.items.length} stories cached`
       );
-      // Warm Hindi cache silently in background for instant HI toggle!
-      localizeNewsItems(c.items.slice(0, 25), 'hi')
-        .then(() => console.log('🇮🇳 Hindi translation cache warmed (top 25 stories)'))
-        .catch(() => {});
     })
-    .catch((e) => console.warn('Initial sync warning:', e.message));
+    .catch((e) => console.warn('Initial EN sync warning:', e.message));
+
+  syncHindiFeeds(true)
+    .then((h) => {
+      console.log(`🇮🇳 Native Hindi Hockey Sync: ${h.liveCount} live Hindi stories cached`);
+    })
+    .catch((e) => console.warn('Initial HI sync warning:', e.message));
 });
