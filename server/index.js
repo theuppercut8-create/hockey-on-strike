@@ -10,6 +10,14 @@ import { MATCHES, WORLD_CUP_HONORS } from './data/matches.js';
 import { STORIES } from './data/stories.js';
 import { GLOBAL_SOURCES, CURATED_BREAKING_NEWS } from './data/sources.js';
 import { HINDI_FEEDS, STORIES_HI, MATCHES_HI, CURATED_HI_NEWS } from './data/hiTranslations.js';
+import {
+  HIL_META,
+  HIL_TEAMS,
+  HIL_RSS_EN,
+  HIL_RSS_HI,
+  HIL_CURATED_EN,
+  HIL_CURATED_HI,
+} from './data/hilData.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -37,6 +45,14 @@ let newsCache = {
 let hindiNewsCache = {
   items: [...CURATED_HI_NEWS],
   lastSynced: null,
+  isSyncing: false,
+};
+let hilCache = {
+  en: [...HIL_CURATED_EN],
+  hi: [...HIL_CURATED_HI],
+  lastSynced: null,
+  liveCountEn: 0,
+  liveCountHi: 0,
   isSyncing: false,
 };
 const CACHE_TTL_MS = 10 * 60 * 1000; // 10 minutes
@@ -646,6 +662,147 @@ app.post('/api/translate', async (req, res) => {
   res.json({ translations });
 });
 
+function isStrictlyHil(title = '', summary = '') {
+  const txt = `${title} ${summary}`.toLowerCase();
+  const terms = [
+    'hockey india league',
+    ' hil ',
+    'hil 202',
+    'hil auction',
+    'kalinga lancers',
+    'soorma',
+    'hyderabad toofans',
+    'apl pipers',
+    'tamil nadu strikers',
+    'bengal tigers',
+    'हॉकी इंडिया लीग',
+    'कलिंगा लांसर्स',
+    'सूरमा हॉकी',
+    'हैदराबाद तूफान्स',
+    'एपीएल पाइपर्स',
+    'तमिलनाडु स्ट्राइकर्स',
+    'बंगाल टाइगर्स',
+  ];
+  return terms.some((t) => ` ${txt} `.includes(t));
+}
+
+function classifyHilCategory(title = '', summary = '') {
+  const txt = `${title} ${summary}`.toLowerCase();
+  if (txt.includes('women') || txt.includes('navneet') || txt.includes('yibbi') || txt.includes('महिला')) {
+    return "Women's HIL";
+  }
+  if (txt.includes('auction') || txt.includes('lakh') || txt.includes('crore') || txt.includes('sign') || txt.includes('bid') || txt.includes('ऑक्शन') || txt.includes('लाख')) {
+    return 'Auction & Signings';
+  }
+  if (txt.includes('captain') || txt.includes('squad') || txt.includes('coach') || txt.includes('कप्तान')) {
+    return 'Captains & Squads';
+  }
+  if (txt.includes('schedule') || txt.includes('fixture') || txt.includes('mohali') || txt.includes('final') || txt.includes('शेड्यूल') || txt.includes('मोहाली')) {
+    return 'Mohali Fixtures';
+  }
+  return 'HIL 2027';
+}
+
+async function syncHilFeeds(force = false) {
+  const isFresh =
+    hilCache.lastSynced && Date.now() - new Date(hilCache.lastSynced).getTime() < CACHE_TTL_MS;
+  if (!force && isFresh) return hilCache;
+  if (hilCache.isSyncing) return hilCache;
+
+  hilCache.isSyncing = true;
+  const fetchedEn = [];
+  const fetchedHi = [];
+
+  await Promise.all([
+    ...HIL_RSS_EN.map(async (source) => {
+      try {
+        const xml = await fetchWithTimeout(source.rssUrl, 6500);
+        const items = parseRssItems(xml, source)
+          .filter((it) => isStrictlyHil(it.title, it.summary))
+          .map((it) => ({ ...it, category: classifyHilCategory(it.title, it.summary) }));
+        fetchedEn.push(...items);
+      } catch {
+        // ignore single feed error
+      }
+    }),
+    ...HIL_RSS_HI.map(async (source) => {
+      try {
+        const xml = await fetchWithTimeout(source.rssUrl, 6500);
+        const items = parseRssItems(xml, source)
+          .filter((it) => /[\u0900-\u097F]/.test(it.title) && isStrictlyHil(it.title, it.summary))
+          .map((it) => ({
+            ...it,
+            category: classifyHilCategory(it.title, it.summary),
+            summary: it.summary.includes('Click "Read Full Story"')
+              ? `${it.source} द्वारा प्रकाशित हॉकी इंडिया लीग (HIL 2027) की ताज़ा खबर।`
+              : it.summary,
+          }));
+        fetchedHi.push(...items);
+      } catch {
+        // ignore single feed error
+      }
+    }),
+  ]);
+
+  const dedupeSort = (liveArr, curatedArr) => {
+    const seen = new Set();
+    const out = [];
+    for (const it of [...liveArr, ...curatedArr]) {
+      const k = it.title.toLowerCase().replace(/[^a-z0-9\u0900-\u097F]/g, '').slice(0, 42);
+      if (seen.has(k)) continue;
+      seen.add(k);
+      out.push(it);
+    }
+    return out.sort((a, b) => new Date(b.publishedAt).getTime() - new Date(a.publishedAt).getTime());
+  };
+
+  hilCache = {
+    en: dedupeSort(fetchedEn, HIL_CURATED_EN).slice(0, 40),
+    hi: dedupeSort(fetchedHi, HIL_CURATED_HI).slice(0, 40),
+    lastSynced: new Date().toISOString(),
+    liveCountEn: fetchedEn.length,
+    liveCountHi: fetchedHi.length,
+    isSyncing: false,
+  };
+  return hilCache;
+}
+
+app.get('/api/hil', async (req, res) => {
+  const lang = req.query.lang === 'hi' ? 'hi' : 'en';
+  const force = req.query.refresh === '1' || req.query.refresh === 'true';
+  try {
+    const data = await syncHilFeeds(force);
+    const news = lang === 'hi' ? data.hi : data.en;
+    const hilMatches = MATCHES.filter((m) => m.tournamentKey === 'hil').map((m) =>
+      lang === 'hi'
+        ? { ...m, stage: MATCHES_HI[m.id]?.stage || m.stage, note: MATCHES_HI[m.id]?.note || m.note }
+        : m
+    );
+    res.json({
+      meta: HIL_META,
+      teams: HIL_TEAMS,
+      matches: hilMatches,
+      news,
+      total: news.length,
+      liveCount: lang === 'hi' ? data.liveCountHi : data.liveCountEn,
+      lastSynced: data.lastSynced,
+      lang,
+    });
+  } catch (err) {
+    res.json({
+      meta: HIL_META,
+      teams: HIL_TEAMS,
+      matches: MATCHES.filter((m) => m.tournamentKey === 'hil'),
+      news: lang === 'hi' ? HIL_CURATED_HI : HIL_CURATED_EN,
+      total: (lang === 'hi' ? HIL_CURATED_HI : HIL_CURATED_EN).length,
+      liveCount: 0,
+      lastSynced: new Date().toISOString(),
+      lang,
+      error: err.message,
+    });
+  }
+});
+
 app.get('/api/sources', async (req, res) => {
   if (!newsCache.lastSynced || req.query.refresh === '1') {
     await syncAllFeeds(req.query.refresh === '1');
@@ -806,4 +963,12 @@ app.listen(PORT, () => {
       console.log(`🇮🇳 Native Hindi Hockey Sync: ${h.liveCount} live Hindi stories cached`);
     })
     .catch((e) => console.warn('Initial HI sync warning:', e.message));
+
+  syncHilFeeds(true)
+    .then((hil) => {
+      console.log(
+        `🔥 HIL 2027 Sync: ${hil.liveCountEn} EN / ${hil.liveCountHi} HI live HIL stories cached`
+      );
+    })
+    .catch((e) => console.warn('Initial HIL sync warning:', e.message));
 });

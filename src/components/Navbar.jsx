@@ -11,6 +11,7 @@ import {
   X,
   RefreshCw,
   Home,
+  Flame,
 } from 'lucide-react';
 import { useLang } from '../lib/i18n';
 
@@ -21,6 +22,7 @@ export default function Navbar({ liveFeedsOk = 0, totalFeeds = 9, onSync, isSync
   const NAV_ITEMS = [
     { to: '/', label: t.nav.home, icon: Home, end: true },
     { to: '/news', label: t.nav.news, icon: Newspaper },
+    { to: '/hil', label: t.nav.hil, icon: Flame, highlight: true },
     { to: '/matches', label: t.nav.matches, icon: Calendar },
     { to: '/players', label: t.nav.players, icon: Users },
     { to: '/stories', label: t.nav.stories, icon: BookOpen },
@@ -56,15 +58,17 @@ export default function Navbar({ liveFeedsOk = 0, totalFeeds = 9, onSync, isSync
 
         {/* Desktop Nav */}
         <nav className="hidden items-center gap-1 lg:flex">
-          {NAV_ITEMS.map(({ to, label, icon: Icon, end }) => (
+          {NAV_ITEMS.map(({ to, label, icon: Icon, end, highlight }) => (
             <NavLink
               key={to}
               to={to}
               end={end}
               className={({ isActive }) =>
-                `flex items-center gap-1.5 rounded-lg px-2.5 py-2 text-[11px] font-semibold uppercase tracking-wider transition-all xl:px-3 xl:text-xs ${
+                `flex items-center gap-1 rounded-lg px-2 py-2 text-[11px] font-semibold uppercase tracking-wide transition-all xl:px-2.5 ${
                   isActive
                     ? 'bg-gradient-to-r from-strike-600 to-strike-500 text-white shadow-lg shadow-strike-600/30'
+                    : highlight
+                    ? 'border border-gold-400/40 bg-gold-400/10 text-gold-300 hover:bg-gold-400/20'
                     : 'text-slate-300 hover:bg-white/5 hover:text-gold-400'
                 }`
               }

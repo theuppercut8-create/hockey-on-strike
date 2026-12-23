@@ -51,6 +51,7 @@ export default function Footer({ lastSynced }) {
             </h4>
             <ul className="grid grid-cols-2 gap-2 text-sm text-slate-400">
               <li><Link to="/news" className="hover:text-white">{t.nav.news}</Link></li>
+              <li><Link to="/hil" className="text-gold-400 hover:text-gold-300">{t.nav.hil}</Link></li>
               <li><Link to="/matches" className="hover:text-white">{t.nav.matches}</Link></li>
               <li><Link to="/players" className="hover:text-white">{t.nav.players}</Link></li>
               <li><Link to="/stories" className="hover:text-white">{t.nav.stories}</Link></li>

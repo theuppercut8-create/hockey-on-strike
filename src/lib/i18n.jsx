@@ -6,6 +6,7 @@ const DICT = {
     nav: {
       home: 'Home',
       news: 'Breaking News',
+      hil: 'HIL 2027',
       matches: 'Schedules',
       players: 'Players',
       stories: 'Stories',
@@ -158,6 +159,7 @@ const DICT = {
     nav: {
       home: 'होम',
       news: 'ब्रेकिंग न्यूज़',
+      hil: 'HIL 2027',
       matches: 'शेड्यूल',
       players: 'खिलाड़ी',
       stories: 'कहानियां',

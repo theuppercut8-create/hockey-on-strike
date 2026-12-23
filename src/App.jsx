@@ -8,6 +8,7 @@ import NewsModal from './components/NewsModal';
 
 import HomePage from './pages/HomePage';
 import NewsPage from './pages/NewsPage';
+import HilPage from './pages/HilPage';
 import MatchesPage from './pages/MatchesPage';
 import PlayersPage from './pages/PlayersPage';
 import StoriesPage from './pages/StoriesPage';
@@ -27,6 +28,7 @@ export default function App() {
   const [players, setPlayers] = useState([]);
   const [stories, setStories] = useState([]);
   const [birthdays, setBirthdays] = useState(null);
+  const [hilData, setHilData] = useState(null);
 
   const [lastSynced, setLastSynced] = useState(null);
   const [liveCount, setLiveCount] = useState(0);
@@ -42,13 +44,14 @@ export default function App() {
     setIsSyncing(true);
     try {
       const langParam = `lang=${targetLang}`;
-      const [newsRes, matchesRes, playersRes, storiesRes, bdaysRes, srcRes] = await Promise.all([
+      const [newsRes, matchesRes, playersRes, storiesRes, bdaysRes, srcRes, hilRes] = await Promise.all([
         fetchJSON(`/api/news?${langParam}${forceRefresh ? '&refresh=1' : ''}`),
         fetchJSON(`/api/matches?${langParam}`),
         fetchJSON('/api/players'),
         fetchJSON(`/api/stories?${langParam}`),
         fetchJSON('/api/birthdays'),
         fetchJSON(`/api/sources${forceRefresh ? '?refresh=1' : ''}`),
+        fetchJSON(`/api/hil?${langParam}${forceRefresh ? '&refresh=1' : ''}`),
       ]);
 
       setNews(newsRes.items || []);
@@ -64,6 +67,7 @@ export default function App() {
       setStories(storiesRes.stories || []);
       setBirthdays(bdaysRes || null);
       setSources(srcRes.sources || []);
+      setHilData(hilRes || null);
     } catch (err) {
       console.error('Data load failed:', err);
     } finally {
@@ -83,6 +87,18 @@ export default function App() {
       setIsTranslating(false);
     }
   }, [lang, isSyncing]);
+
+  const handleRefreshHil = async () => {
+    setIsSyncing(true);
+    try {
+      const hilRes = await fetchJSON(`/api/hil?lang=${lang}&refresh=1`);
+      setHilData(hilRes || null);
+    } catch (err) {
+      console.error('HIL refresh failed:', err);
+    } finally {
+      setIsSyncing(false);
+    }
+  };
 
   const handleToggleSaveNews = (id) => {
     setSavedNews(new Set(toggleSavedSet('hos_saved_news', id)));
@@ -134,6 +150,19 @@ export default function App() {
                 totalFeeds={totalFeeds}
                 isSyncing={isSyncing}
                 onSync={() => loadAll(true)}
+                savedNews={savedNews}
+                onToggleSaveNews={handleToggleSaveNews}
+                onOpenNews={setActiveNewsModal}
+              />
+            }
+          />
+          <Route
+            path="/hil"
+            element={
+              <HilPage
+                hilData={hilData}
+                isSyncing={isSyncing}
+                onRefreshHil={handleRefreshHil}
                 savedNews={savedNews}
                 onToggleSaveNews={handleToggleSaveNews}
                 onOpenNews={setActiveNewsModal}
