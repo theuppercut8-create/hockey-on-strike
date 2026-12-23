@@ -1,12 +1,41 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { BookOpen, Clock, X, Quote, Share2, Check, ArrowRight, Globe, ExternalLink } from 'lucide-react';
 import { useLang } from '../lib/i18n';
 
 export default function StoriesPage({ stories, news }) {
-  const { t } = useLang();
+  const { lang, t } = useLang();
   const [category, setCategory] = useState('All');
   const [active, setActive] = useState(null);
+  const [activeParagraphs, setActiveParagraphs] = useState([]);
+  const [translatingStory, setTranslatingStory] = useState(false);
   const [copied, setCopied] = useState(false);
+
+  useEffect(() => {
+    if (!active) {
+      setActiveParagraphs([]);
+      return;
+    }
+    if (lang !== 'hi') {
+      setActiveParagraphs(active.paragraphs || []);
+      setTranslatingStory(false);
+      return;
+    }
+    setActiveParagraphs(active.paragraphs || []);
+    setTranslatingStory(true);
+    fetch('/api/translate', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ texts: active.paragraphs || [] }),
+    })
+      .then((r) => r.json())
+      .then((d) => {
+        if (Array.isArray(d?.translations) && d.translations.length === (active.paragraphs || []).length) {
+          setActiveParagraphs(d.translations);
+        }
+      })
+      .catch(() => {})
+      .finally(() => setTranslatingStory(false));
+  }, [active, lang]);
 
   const categories = useMemo(
     () => ['All', ...Array.from(new Set(stories.map((s) => s.category)))],
@@ -199,7 +228,12 @@ export default function StoriesPage({ stories, news }) {
               <p className="mt-2 text-base font-medium text-gold-300/90">{active.subtitle}</p>
 
               <div className="mt-6 space-y-4 text-[15px] leading-relaxed text-slate-300">
-                {active.paragraphs.map((para, i) => (
+                {translatingStory && (
+                  <p className="font-mono text-xs text-gold-300">
+                    🇮🇳 कहानी का हिंदी अनुवाद हो रहा है...
+                  </p>
+                )}
+                {(activeParagraphs.length > 0 ? activeParagraphs : active.paragraphs).map((para, i) => (
                   <p key={i}>{para}</p>
                 ))}
               </div>

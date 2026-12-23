@@ -35,6 +35,138 @@ let newsCache = {
 };
 const CACHE_TTL_MS = 10 * 60 * 1000; // 10 minutes
 const wikiCache = new Map();
+const hiCache = new Map(); // English -> Hindi translation cache
+
+async function translateSingleHi(text) {
+  const clean = String(text || '').trim();
+  if (!clean) return '';
+  if (hiCache.has(clean)) return hiCache.get(clean);
+  try {
+    const url = `https://translate.googleapis.com/translate_a/single?client=gtx&sl=en&tl=hi&dt=t&q=${encodeURIComponent(
+      clean.slice(0, 1200)
+    )}`;
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 5000);
+    const resp = await fetch(url, {
+      signal: controller.signal,
+      headers: { 'User-Agent': 'Mozilla/5.0 HockeyOnStrike/1.0' },
+    });
+    clearTimeout(timer);
+    if (!resp.ok) return clean;
+    const data = await resp.json();
+    const out = Array.isArray(data?.[0]) ? data[0].map((part) => part?.[0] || '').join('') : clean;
+    const finalOut = out.trim() || clean;
+    if (hiCache.size > 4000) hiCache.clear();
+    hiCache.set(clean, finalOut);
+    return finalOut;
+  } catch {
+    return clean;
+  }
+}
+
+async function translateBatchHi(texts = []) {
+  if (!Array.isArray(texts) || texts.length === 0) return [];
+  const results = new Array(texts.length);
+  const missingIdx = [];
+  const missingTexts = [];
+
+  for (let i = 0; i < texts.length; i++) {
+    const t = String(texts[i] || '').trim();
+    if (!t) {
+      results[i] = '';
+    } else if (hiCache.has(t)) {
+      results[i] = hiCache.get(t);
+    } else {
+      missingIdx.push(i);
+      missingTexts.push(t);
+    }
+  }
+
+  // Batch in small chunks separated by newline sentinel for speed
+  const CHUNK_SIZE = 10;
+  const SEP = '\n[[HOS]]\n';
+
+  const chunks = [];
+  for (let i = 0; i < missingTexts.length; i += CHUNK_SIZE) {
+    chunks.push({
+      indices: missingIdx.slice(i, i + CHUNK_SIZE),
+      items: missingTexts.slice(i, i + CHUNK_SIZE),
+    });
+  }
+
+  // Process up to 3 chunks concurrently
+  for (let c = 0; c < chunks.length; c += 3) {
+    await Promise.all(
+      chunks.slice(c, c + 3).map(async (chunk) => {
+        const joined = chunk.items.join(SEP);
+        if (joined.length > 3500) {
+          // Fall back to per-item if chunk is too large
+          const translated = await Promise.all(chunk.items.map((x) => translateSingleHi(x)));
+          chunk.indices.forEach((origIdx, k) => {
+            results[origIdx] = translated[k];
+          });
+          return;
+        }
+        try {
+          const url = `https://translate.googleapis.com/translate_a/single?client=gtx&sl=en&tl=hi&dt=t&q=${encodeURIComponent(
+            joined
+          )}`;
+          const controller = new AbortController();
+          const timer = setTimeout(() => controller.abort(), 7000);
+          const resp = await fetch(url, {
+            signal: controller.signal,
+            headers: { 'User-Agent': 'Mozilla/5.0 HockeyOnStrike/1.0' },
+          });
+          clearTimeout(timer);
+          if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+          const data = await resp.json();
+          const combined = Array.isArray(data?.[0])
+            ? data[0].map((part) => part?.[0] || '').join('')
+            : '';
+          const parts = combined.split(/\s*\[\[\s*HOS\s*\]\]\s*/i);
+          if (parts.length === chunk.items.length) {
+            chunk.indices.forEach((origIdx, k) => {
+              const val = (parts[k] || '').trim() || chunk.items[k];
+              if (hiCache.size > 4000) hiCache.clear();
+              hiCache.set(chunk.items[k], val);
+              results[origIdx] = val;
+            });
+          } else {
+            // Sentinel mismatch -> translate individually
+            const translated = await Promise.all(chunk.items.map((x) => translateSingleHi(x)));
+            chunk.indices.forEach((origIdx, k) => {
+              results[origIdx] = translated[k];
+            });
+          }
+        } catch {
+          chunk.indices.forEach((origIdx, k) => {
+            results[origIdx] = chunk.items[k];
+          });
+        }
+      })
+    );
+  }
+
+  return results;
+}
+
+async function localizeNewsItems(items = [], lang = 'en') {
+  if (lang !== 'hi') return items;
+  const limit = Math.min(items.length, 45);
+  const head = items.slice(0, limit);
+  const titles = await translateBatchHi(head.map((x) => x.title));
+  const summaries = await translateBatchHi(head.map((x) => x.summary));
+  return [
+    ...head.map((item, idx) => ({
+      ...item,
+      title: titles[idx] || item.title,
+      summary: summaries[idx] || item.summary,
+      originalTitle: item.title,
+      translated: true,
+    })),
+    ...items.slice(limit),
+  ];
+}
 
 function stripHtml(str = '') {
   return String(str)
@@ -369,6 +501,7 @@ app.get('/api/health', (_req, res) => {
 app.get('/api/news', async (req, res) => {
   const force = req.query.refresh === '1' || req.query.refresh === 'true';
   const category = req.query.category;
+  const lang = req.query.lang === 'hi' ? 'hi' : 'en';
   const q = (req.query.q || '').toString().trim().toLowerCase();
 
   try {
@@ -389,9 +522,11 @@ app.get('/api/news', async (req, res) => {
           i.source.toLowerCase().includes(q)
       );
     }
+    const finalItems = await localizeNewsItems(items, lang);
     res.json({
-      items,
-      total: items.length,
+      items: finalItems,
+      lang,
+      total: finalItems.length,
       lastSynced: data.lastSynced,
       syncDurationMs: data.syncDurationMs || 0,
       liveCount: data.liveCount || 0,
@@ -400,9 +535,11 @@ app.get('/api/news', async (req, res) => {
       sourceStatus: data.sourceStatus,
     });
   } catch (err) {
+    const fallbackItems = await localizeNewsItems(CURATED_BREAKING_NEWS, lang);
     res.json({
-      items: CURATED_BREAKING_NEWS,
-      total: CURATED_BREAKING_NEWS.length,
+      items: fallbackItems,
+      lang,
+      total: fallbackItems.length,
       lastSynced: new Date().toISOString(),
       liveCount: 0,
       liveFeedsOk: 0,
@@ -410,6 +547,13 @@ app.get('/api/news', async (req, res) => {
       error: err.message,
     });
   }
+});
+
+app.post('/api/translate', async (req, res) => {
+  const texts = Array.isArray(req.body?.texts) ? req.body.texts.slice(0, 40) : [];
+  if (texts.length === 0) return res.json({ translations: [] });
+  const translations = await translateBatchHi(texts);
+  res.json({ translations });
 });
 
 app.get('/api/sources', async (req, res) => {
@@ -429,10 +573,25 @@ app.get('/api/sources', async (req, res) => {
   });
 });
 
-app.get('/api/matches', (_req, res) => {
+app.get('/api/matches', async (req, res) => {
+  const lang = req.query.lang === 'hi' ? 'hi' : 'en';
+  if (lang === 'hi') {
+    const notes = await translateBatchHi(MATCHES.map((m) => m.note || ''));
+    const stages = await translateBatchHi(MATCHES.map((m) => m.stage || ''));
+    return res.json({
+      matches: MATCHES.map((m, i) => ({
+        ...m,
+        note: notes[i] || m.note,
+        stage: stages[i] || m.stage,
+      })),
+      worldCupHonors: WORLD_CUP_HONORS,
+      lang,
+    });
+  }
   res.json({
     matches: MATCHES,
     worldCupHonors: WORLD_CUP_HONORS,
+    lang: 'en',
   });
 });
 
@@ -443,8 +602,24 @@ app.get('/api/players', (_req, res) => {
   res.json({ players });
 });
 
-app.get('/api/stories', (_req, res) => {
-  res.json({ stories: STORIES });
+app.get('/api/stories', async (req, res) => {
+  const lang = req.query.lang === 'hi' ? 'hi' : 'en';
+  if (lang === 'hi') {
+    const titles = await translateBatchHi(STORIES.map((s) => s.title));
+    const subtitles = await translateBatchHi(STORIES.map((s) => s.subtitle));
+    const quotes = await translateBatchHi(STORIES.map((s) => s.quote || ''));
+    return res.json({
+      stories: STORIES.map((s, i) => ({
+        ...s,
+        title: titles[i] || s.title,
+        subtitle: subtitles[i] || s.subtitle,
+        quote: quotes[i] || s.quote,
+        translated: true,
+      })),
+      lang,
+    });
+  }
+  res.json({ stories: STORIES, lang: 'en' });
 });
 
 app.get('/api/birthdays', (_req, res) => {
@@ -538,6 +713,10 @@ app.listen(PORT, () => {
       console.log(
         `✅ Global Hockey Sync: ${c.liveFeedsOk}/${c.totalFeeds} live feeds | ${c.items.length} stories cached`
       );
+      // Warm Hindi cache silently in background for instant HI toggle!
+      localizeNewsItems(c.items.slice(0, 25), 'hi')
+        .then(() => console.log('🇮🇳 Hindi translation cache warmed (top 25 stories)'))
+        .catch(() => {});
     })
     .catch((e) => console.warn('Initial sync warning:', e.message));
 });

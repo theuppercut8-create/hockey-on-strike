@@ -15,8 +15,10 @@ import BirthdaysPage from './pages/BirthdaysPage';
 import SourcesPage from './pages/SourcesPage';
 
 import { fetchJSON, getSavedSet, toggleSavedSet } from './lib/api';
+import { useLang } from './lib/i18n';
 
 export default function App() {
+  const { lang } = useLang();
   const [news, setNews] = useState([]);
   const [sourceStatus, setSourceStatus] = useState([]);
   const [sources, setSources] = useState([]);
@@ -31,18 +33,20 @@ export default function App() {
   const [liveFeedsOk, setLiveFeedsOk] = useState(0);
   const [totalFeeds, setTotalFeeds] = useState(9);
   const [isSyncing, setIsSyncing] = useState(false);
+  const [isTranslating, setIsTranslating] = useState(false);
 
   const [savedNews, setSavedNews] = useState(() => getSavedSet('hos_saved_news'));
   const [activeNewsModal, setActiveNewsModal] = useState(null);
 
-  const loadAll = useCallback(async (forceRefresh = false) => {
+  const loadAll = useCallback(async (forceRefresh = false, targetLang = lang) => {
     setIsSyncing(true);
     try {
+      const langParam = `lang=${targetLang}`;
       const [newsRes, matchesRes, playersRes, storiesRes, bdaysRes, srcRes] = await Promise.all([
-        fetchJSON(`/api/news${forceRefresh ? '?refresh=1' : ''}`),
-        fetchJSON('/api/matches'),
+        fetchJSON(`/api/news?${langParam}${forceRefresh ? '&refresh=1' : ''}`),
+        fetchJSON(`/api/matches?${langParam}`),
         fetchJSON('/api/players'),
-        fetchJSON('/api/stories'),
+        fetchJSON(`/api/stories?${langParam}`),
         fetchJSON('/api/birthdays'),
         fetchJSON(`/api/sources${forceRefresh ? '?refresh=1' : ''}`),
       ]);
@@ -65,11 +69,20 @@ export default function App() {
     } finally {
       setIsSyncing(false);
     }
-  }, []);
+  }, [lang]);
 
   useEffect(() => {
-    loadAll(false);
-  }, [loadAll]);
+    loadAll(false, lang);
+  }, [lang, loadAll]);
+
+  // Show smooth translating indicator when switching into Hindi
+  useEffect(() => {
+    if (lang === 'hi' && isSyncing) {
+      setIsTranslating(true);
+    } else if (!isSyncing) {
+      setIsTranslating(false);
+    }
+  }, [lang, isSyncing]);
 
   const handleToggleSaveNews = (id) => {
     setSavedNews(new Set(toggleSavedSet('hos_saved_news', id)));
@@ -81,9 +94,15 @@ export default function App() {
         liveFeedsOk={liveFeedsOk}
         totalFeeds={totalFeeds}
         isSyncing={isSyncing}
-        onSync={() => loadAll(true)}
+        onSync={() => loadAll(true, lang)}
       />
       <BreakingTicker items={news} />
+
+      {isTranslating && (
+        <div className="border-b border-gold-400/30 bg-gold-500/10 py-1.5 text-center font-mono text-xs font-semibold text-gold-300">
+          🇮🇳 खबरों, शेड्यूल और कहानियों का हिंदी अनुवाद हो रहा है... कृपया 1-2 सेकंड रुकें
+        </div>
+      )}
 
       <main className="flex-1">
         <Routes>
